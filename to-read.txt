@@ -1,0 +1,377 @@
+What is:
+
+firewalls (waf/firewall)
+kms
+security hub
+
+---
+
+AWS CloudHSM
+
+- Allows users to generate and store keys securely, ensuring they are accessible only by the customer.
+
+---
+
+Resource Access Manager
+
+- enables you to easily and securely share AWS resources with any AWS account or within your AWS Organization. 
+- You can share
+  - AWS Transit Gateways
+  - Subnets
+  - AWS License Manager configurations
+  - Amazon Route 53 Resolver rules resources with RAM
+
+VPC Peering: Best for simple, low-traffic connections between a few VPCs. It is cheaper because there are no hourly "attachment" fees.
+
+Transit Gateway: Best for complex, high-growth environments. It is more expensive (you pay per attachment + per GB processed), but it dramatically reduces operational complexity.
+
+If you see a question about "Multicast traffic" (sending the same data to a group of subscribers simultaneously, like a stock ticker or a live video stream), Transit Gateway is the only service that supports it in the cloud.
+
+---
+
+AWS Artifact is your go-to, central resource for compliance-related information that matters to you. 
+
+- In the SAA-C03 exam, this is the service you pick when a company needs proof that AWS is secure or needs to sign a legal contract to meet a government regulation (like HIPAA).
+- It provides on-demand access to AWS’ security and compliance reports and select online agreements. 
+- Reports available in AWS Artifact include our Service Organization Control (SOC) reports, Payment Card Industry (PCI) reports, and certifications from accreditation bodies across geographies and compliance verticals that validate the implementation and operating effectiveness of AWS security controls. 
+- Agreements available in AWS Artifact include the Business Associate Addendum (BAA) and the Nondisclosure Agreement (NDA)
+
+---
+
+Global Accelerator
+
+- works with
+  - ALB, NLB, EC2 instances, Elastic IPs
+
+AWS Global Accelerator is incorrect because this service is more suitable for non-HTTP use cases, such as 
+
+- gaming (UDP)
+- IoT (MQTT)
+- Voice over IP
+
+as well as for HTTP use cases that specifically require static IP addresses or deterministic, fast regional failover
+
+Two Static Anycast IPs: 
+- If the question mentions that your clients have strict firewall whitelisting and can't handle changing IP addresses, Global Accelerator is the answer.
+
+Allows you to perform Blue/Green deployments or Regional testing. 
+- You can tell Global Accelerator to send 90% of traffic to your US region and 10% to your new Europe region.
+
+---
+
+Lake Formation
+
+- The Landing Zone: Raw data sits in S3.
+- The Blueprint (Ingestion): Lake Formation uses a "Blueprint" (which is just a pre-configured Glue Crawler and Job) to move that data into your "Official" Data Lake S3 bucket and format it (usually into Parquet for speed).
+- The Catalog: AWS Glue creates the metadata (the table names and column types).
+- The Security Guard: Lake Formation takes over the Glue Catalog. Instead of using IAM policies, you go into Lake Formation and say: "The 'Analyst' role can see the 'Sales' table, but only the 'Date' and 'Amount' columns. Hide the 'Customer_Name' column."
+- The Consumption: When a user opens Amazon Athena and types SELECT * FROM Sales, Lake Formation intercepts the request, filters out the "Customer_Name" column on the fly, and only shows the analyst what they are allowed to see.
+
+If S3 is where you store your data and Glue is how you move/transform it, Lake Formation is the Security and Governance layer that sits on top of them
+
+gives you fine-grained access control using a simple Grant/Revoke model (Specifically at the column or row level)
+
+Lake Formation has "Blueprints" that help you ingest data from RDS or S3 into your data lake automatically
+
+It is not a storage service: Your data still lives in S3.
+
+It is not a query engine: You still use Athena or Redshift to actually "ask questions" of the data. Lake Formation just says "Yes, you are allowed to see that data" or "No, you aren't."
+
+It is not an ETL tool: It uses Glue under the hood to handle the actual movement of data.
+
+---
+
+AWS SWF
+
+SWF is a managed state tracker that helps you coordinate "work" across distributed components. Unlike Step Functions, which is a modern, visual, JSON-based state machine, SWF requires you to write actual code (a Decider) to handle the logic of what happens next.
+
+- Workflow Starter: The thing that kicks off the process (e.g., a web portal after an order is placed).
+- Activity Workers: Programs that do the actual work (e.g., a "Ship Package" worker or a "Charge Credit Card" worker). These can run on EC2, Lambda, or even on-premise servers.
+- The Decider: The "Brain." It is a program you write that tells SWF: "Activity A is done, now start Activity B."
+
+---
+
+Firehose
+
+- Unlike Kinesis Data Streams, which requires you to write and manage "consumer" applications, Firehose is fully managed and serverless.
+- You don't "read" from Firehose; you "point" Firehose at a destination. It handles the scaling, buffering, and delivery automatically.
+- Near Real-Time: There is a slight delay (latency) because Firehose batches data. You set a Buffer Size (e.g., 1 MB) or a Buffer Interval (e.g., 60 seconds). It delivers whenever the first limit is reached.
+
+Can send to:
+
+- AWS Services: Amazon S3, Amazon Redshift (via S3 COPY), Amazon OpenSearch Service.
+- 3rd Party/External: Splunk, Datadog, New Relic, MongoDB, and any custom HTTP Endpoint.
+- New Destinations: Snowflake and Apache Iceberg tables.
+
+Data Transformation (Optional)
+
+- Lambda Integration: Firehose can trigger a Lambda function to transform data (e.g., converting CSV to JSON or adding a timestamp) before it hits the destination.
+- Format Conversion: It can natively convert JSON data into Apache Parquet or Apache ORC formats—which are optimized for querying with Amazon Athena.
+
+---
+
+AWS License Manager
+
+AWS License Manager is a tool designed to help you stay legally compliant with your software licenses (like Microsoft Windows, SQL Server, SAP, or Oracle) without having to manually track them in a spreadsheet.
+
+You define your licensing rules in a License Configuration (e.g., "I own 100 licenses for SQL Server"). When your team tries to launch a new EC2 instance:
+
+- Hard Limit: License Manager can actually block the instance from starting if you've run out of licenses.
+- Soft Limit: It allows the instance to start but sends an alert to the administrator that you are "out of compliance."
+
+---
+
+appsync 
+
+- Real-time Data: Uses WebSockets (GraphQL Subscriptions) to push live updates to users (e.g., a live chat app or stock ticker).
+- Offline Synchronization: Integrates with the Amplify DataStore to let users work offline and automatically sync their changes when they reconnect.
+- Conflict Resolution: If two people edit the same data while offline, AppSync has built-in logic to handle the "collision" (e.g., Versioning, Optimistic Concurrency).
+- Multiple Data Sources: A single AppSync API can pull data from DynamoDB, Aurora, OpenSearch, Lambda, or any HTTP endpoint simultaneously.
+
+Pipeline resolvers
+
+While a standard Unit Resolver maps a single GraphQL field to one data source (like one DynamoDB table), 
+a Pipeline Resolver allows you to chain multiple operations (Functions) together in a specific sequence to fulfill a single request.
+
+magine a user wants to "Purchase an Item." In a single GraphQL call, you might need to:
+
+1. Function 1: Check if the user is authorized (Cognito/Lambda).
+2. Function 2: Check if the item is in stock (DynamoDB Table A).
+3. Function 3: Create the order record (DynamoDB Table B).
+4. Function 4: Emit a notification (Lambda/EventBridge).
+
+Instead of making the client app call the API four times, the Pipeline Resolver does all four steps on the backend and returns a single "Success" or "Failure" to the user.
+
+---
+
+AWS X-Ray
+
+- If that request takes 10 seconds or fails with a 500 error, where did it happen?
+- Without X-Ray, you have to dig through five different log groups.
+- With X-Ray, you see a single Trace that shows exactly how many milliseconds were spent in each hop.
+
+The exam often asks how to get the data into X-Ray:
+
+- The X-Ray SDK: You must add the SDK to your application code (Java, Node.js, Python, etc.) to intercept calls.
+- The X-Ray Daemon: * EC2: You must install and run the X-Ray daemon process yourself.
+  - Lambda: You just flip a switch called Active Tracing. AWS runs the daemon for you.
+  - ECS/Fargate: You run the daemon as a Sidecar container in your task definition.
+
+- The IAM Policy: The compute resource (EC2/Lambda) needs the xray:PutTraceSegments permission.
+
+Annotations: Key-value pairs that are indexed. Use these for data you want to search or filter by (e.g., GameID, UserID, Region).
+
+Metadata: Key-value pairs that are NOT indexed. Use these for extra context you want to see when you click on a trace, but don't need to search for (e.g., a large JSON blob of data).
+
+---
+
+AWS Network Firewall
+
+- Inspecting all traffic (inbound/outbound/east-west) for a whole VPC.
+- managed, stateful firewall that operates at Layers 3 through 7. It doesn't just look at IP addresses or ports; it inspects the actual data packets flowing into, out of, or between your subnets.
+- Finer Control (FQDN Filtering): You can write a rule that says "Only allow my servers to talk to updates.microsoft.com" rather than trying to find every single IP address Microsoft uses.
+- Intrusion Prevention System (IPS): It performs "Deep Packet Inspection" to look for known attack patterns (using the Suricata engine).
+- Stateful Inspection: It understands the context of a connection (like a Security Group), whereas NACLs are "stateless" and forget who is talking to whom.
+
+Used for:
+
+- "Inspect non-HTTP/S traffic across the entire VPC"
+- "Filtering outbound traffic based on Domain Names (FQDN)"
+- "Deep Packet Inspection or IDS/IPS for VPC-to-VPC traffic"
+- Scale firewall protections across hundreds of VPCs via Transit Gateway"
+
+---
+
+AWS Workspaces
+
+Amazon WorkSpaces is AWS's Desktop-as-a-Service (DaaS) solution. In plain English: it’s a fully managed, persistent Windows or Linux desktop that runs in the AWS cloud.
+
+A WorkSpace must be connected to a directory to manage users. (AD)
+
+
+AWS AppStream
+
+AppStream 2.0 is like a "Projector." It streams specific desktop applications to a user's web browser without them needing to install anything locally.
+
+It’s essentially Software-as-a-Service (SaaS) for legacy desktop apps.
+
+- Image Builder: You start an EC2-like instance, install your apps (e.g., SAP, AutoCAD, or a legacy Windows accounting tool), and create an Image.
+- Fleet: You define a "Fleet" of instances (the engine) that will run your app.
+- Stack: You create a "Stack" (the web portal) which is the URL your users visit to see their apps.
+- Streaming: When a user clicks an app icon, AppStream starts a session on a fleet instance and streams the pixels to the user’s browser via the NICE DCV protocol.
+
+AppStream is non-persistent. When the user logs off, the instance is terminated and wiped clean. However, you can make it feel persistent using:
+
+- Home Folders: AppStream automatically syncs a specific folder to an S3 bucket. When the user logs back in (even on a different instance), their files are there.
+- Google Drive / OneDrive: Users can link their cloud storage directly.
+- Application Settings Persistence: You can enable a feature that saves browser bookmarks or app preferences to S3 so they survive between sessions.
+
+Amazon WorkDocs
+
+- As of early 2025, AWS has begun "sunsetting" WorkDocs. It is reaching its End of Life (EOL)
+- It allowed users to comment on documents, track versions, and sync files to their desktops using a "Drive" utility.
+- AWS is pushing customers toward Amazon S3 (for storage) or WorkSpaces (for virtual desktops)
+
+---
+
+AWS pinpoint
+
+Marketing Communications and Analytics service. If SNS is for "System-to-System" notifications, Pinpoint is for "Company-to-Human" engagement.
+
+On the SAA-C03, Pinpoint is often the answer when the scenario involves marketing campaigns or user behavior tracking. It follows a three-step cycle:
+
+1. Segments: You define who you want to talk to (e.g., "Users in New York who haven't opened the app in 30 days").
+2. Campaigns: You create the message and choose the channel (SMS, Email, Push Notification, or Voice).
+3. Journeys: You build a multi-step workflow (e.g., "Send an email. If they click the link, wait 2 days and send a push notification. If they don't, send an SMS").
+
+---
+
+Local Zones
+
+- The Problem: Your main Region is in Northern Virginia (us-east-1), but your users are in Boston. The round-trip time (latency) might be 20–30ms.
+- The Solution: You enable the Boston Local Zone. This is a logical extension of us-east-1. You create a subnet in that Local Zone and launch your EC2 instances there.
+- Latency: Reduces latency to single-digit milliseconds for users in that specific city.
+- Typical Use Cases: Video rendering, real-time gaming, and high-frequency trading (where every millisecond counts).
+
+Wavelength (The "5G" Edge)
+
+- The Problem: A mobile phone on a 5G network usually has to leave the cellular network, go over the public internet, and reach an AWS Region. This adds a lot of "hops" and latency.
+- The Solution: AWS Wavelength allows the 5G traffic to go straight from the cell tower to an AWS "Wavelength Zone" without ever leaving the carrier's network.
+- Latency: Ultra-low latency for mobile devices.
+- Typical Use Cases: Autonomous vehicles (self-driving cars), AR/VR on phones, and real-time medical imaging/robotics.
+
+---
+
+AWS App Runner: A serverless platform for a single containerized web app. You give it a Docker image, and it gives you a URL.
+
+AWS Proton: A Platform Engineering tool. It allows a central "Platform Team" to create "Golden Path" templates (blueprints) that developers then use to launch their own apps (which could be App Runner, ECS, or Lambda).
+
+AWS Proton
+
+AWS Proton is a managed delivery service designed to help platform engineering teams standardize and automate the deployment of container and serverless applications.
+
+In short, it acts as a "connective tissue" that allows platform teams to create standardized, versioned templates for infrastructure, while giving developers a self-service way to deploy their code without needing to master the underlying Infrastructure as Code (IaC) tools like Terraform or CloudFormation.
+
+---
+
+AWS Managed Prefix
+
+feature that allows you to group multiple IP address ranges (CIDR blocks) into a single, reusable object.
+
+Instead of managing individual IP addresses across your security groups or route tables, you reference a single Prefix List ID (e.g., pl-12345678).
+
+1. AWS-Managed Prefix Lists
+
+- These are read-only sets of IP address ranges maintained by AWS.
+- popular AWS resources
+
+2. Customer-Managed Prefix Lists
+
+- These are lists you create and maintain for your own internal IP ranges.
+- Purpose: To simplify your network configuration when you have a set of IP ranges (like your on-premises data centers, branch offices, or a set of peering VPCs) that you need to reference in multiple places.
+- Sharing: You can share these lists across different AWS accounts using AWS Resource Access Manager (RAM), making them excellent for centralized networking in multi-account environments.
+
+---
+
+EMR
+
+Nodes:
+
+- Primary (Master) Node: The "Brain." It manages the cluster.
+  - Always use On-Demand
+- Core Nodes: The "Workers + Storage." They run tasks and store data in HDFS (Hadoop Distributed File System).
+  - Exam Tip: Use On-Demand for stability since they hold data.
+- Task Nodes: The "Pure Workers." They only process data; they do not store anything.
+  - Exam Tip: Perfect for Spot Instances. If they are interrupted, no data is lost; the job just slows down.
+
+There are three ways to host EMR, but the exam focuses most heavily on the first one (EC2).
+
+1. EMR on EC2 (The Classic Way)
+
+  - Instance Groups (Uniform)
+    - You pick one specific instance type (e.g., m5.xlarge) for each node type (Master, Core, Task).
+    - Best for: Predictable workloads where you know exactly which instance you need.
+    - Limitation: If AWS runs out of that specific instance type in your AZ, your cluster won't scale or start.
+
+  - Instance Fleets (The "Exam Winner")
+    - How it works: You provide a list of up to 5 instance types (e.g., m5.xlarge, m4.xlarge, r5.xlarge).
+    - Key Feature: You set a Target Capacity (in units or vCPUs). EMR automatically picks from your list based on what is available and cheapest.
+    - Spot Instances: This is the best way to use Spot. If one type gets interrupted, EMR automatically swaps it for another type in your fleet.
+
+---
+
+Parameter Store vs. Secrets Manager
+
+SSM Parameter Store
+
+- Configuration data (e.g., /dev/db_url).
+- Free (Standard tier).
+- NO Rotation (You have to write a custom Lambda)
+- Cross-Account	Difficult/Not native.
+- Size: Up to 4KB (Standard) or 8KB (Advanced).
+
+Use if:
+
+- You need to store non-sensitive config (like an AMI ID or a Timeout value).
+- You want to store a secret for free and don't care about rotating it.
+- The question mentions "Hierarchical storage" (e.g., /prod/web/db_url).
+
+
+AWS Secrets Manager:
+
+- Sensitive credentials (e.g., DB passwords).
+- Paid ($0.40 per secret/month).
+- Automatic Rotation
+- Cross-Account
+- Size: Up to 64KB.
+
+Use if:
+
+- The question mentions "Automatic Rotation." This is the biggest trigger. If you need to change a password every 30 days automatically, pick Secrets Manager.
+- You need to generate a random password during a CloudFormation deployment.
+- You need to share a secret across different AWS accounts.
+
+---
+
+---
+
+cfn scripts
+
+- communication bridge between your EC2 instance's OS and the CloudFormation service.
+- Without them, CloudFormation just launches an instance and hopes your software works; with them, CloudFormation actually waits for a success signal.
+
+cfn-init
+
+- Instead of writing a massive, messy Shell script in UserData, you use cfn-init
+
+cfn-signal
+
+- This is the "Success/Failure" reporter.
+- You add a CreationPolicy to your EC2 resource in the template. This tells CloudFormation: "Wait for a signal before you finish.
+- The Script: At the very end of your UserData (after the cfn-init call), you run cfn-signal. It sends a message back to AWS saying, "I'm finished and everything worked!"
+
+---
+
+Service Quotas.
+
+AWS puts a "speed limit" on your account to prevent you from accidentally spending $10,000 in a single afternoon. These are called Service Quotas.
+
+- InstanceLimitExceeded or VcpuLimitExceeded
+- Standard Instances (A, C, D, H, I, M, R, T, Z): Usually have a combined limit (e.g., 5 or 32 vCPUs for a new account).
+- Specialized Instances (G, P, X): Usually have their own separate vCPU limits.
+
+AWS running out of servers
+
+- InsufficientInstanceCapacity
+- try diff AZ
+
+---
+
+Multiple domains ssl
+
+
+
+---
+
+
+
